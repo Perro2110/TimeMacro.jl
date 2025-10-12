@@ -14,14 +14,14 @@ Generic macro to run an expression with preprocessing and postprocessing steps, 
 This macro allows for flexible execution of any expression with defined preprocessing and postprocessing steps,
 while enforcing a timeout. It captures any errors and indicates if a timeout occurred.
 """
-macro generic_timeout(preprocess,time_expr,postprocess,timeout_sec)
+macro generic_timeout(preprocess, time_expr, postprocess, timeout_sec)
     return quote
-        local preprocess  = $(esc(preprocess))
-        local time_expr   = $(esc(time_expr))
+        local preprocess = $(esc(preprocess))
+        local time_expr = $(esc(time_expr))
         local postprocess = $(esc(postprocess))
-        local timeout     = $(esc(timeout_sec))
+        local timeout = $(esc(timeout_sec))
 
-        local result    = nothing
+        local result = nothing
         local timed_out = false
 
         try
@@ -29,10 +29,14 @@ macro generic_timeout(preprocess,time_expr,postprocess,timeout_sec)
             Metakwargs = preprocess()
 
             # replace in time_expr any occurrence of #θϵθ# with  Metakworgs[i] variable
-            time_expr = foldl((s, v) -> replace(s, "#θϵθ#" => v, count=1), Metakwargs; init=string(time_expr))
+            time_expr = foldl(
+                (s, v) -> replace(s, "#θϵθ#" => v, count = 1),
+                Metakwargs;
+                init = string(time_expr),
+            )
 
             # start the subprocess
-            local proc = run(`julia -e $time_expr`, wait=false)
+            local proc = run(`julia -e $time_expr`, wait = false)
             # for debug only
             # local proc = run(pipeline(`julia -e $script_file`, stdout=stdout, stderr=stderr), wait=false)
 
