@@ -1,6 +1,6 @@
 name = "TimeMacro"
 uuid = "aa414fb2-a830-4aa3-82b6-cbe60489c1d9"
-authors = ["Perro2110 <perrottamarco2011@gmail.com> and contributors"]
+authors = ["Perro2110 <perrottamarco2011@gmail.com>, KingllamaTheIII and contributors"]
 version = "1.0.0-DEV"
 
 [compat]
