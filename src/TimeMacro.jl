@@ -5,7 +5,7 @@ module TimeMacro
 Generic macro to run an expression with preprocessing and postprocessing steps, enforcing a timeout.
 # Arguments
 - `preprocess`: Expression to run before timing (e.g., setup)
-- `time_expr`: Expression to time (e.g., the main computation)
+- `time_expr`: String expression to time (e.g., the main computation)
 - `postprocess`: Expression to run after timing (e.g., cleanup)
 - `timeout_sec`: Timeout in seconds
 # Returns
