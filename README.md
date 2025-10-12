@@ -145,10 +145,6 @@ result, timed_out = @generic_timeout(
 - **perro2110**
 - **KingllamaTheIII**
 
-## License
-
-[Add your license here]
-
 ## Future Improvements
 
 - Capture and return subprocess output
