@@ -45,10 +45,10 @@ using TimeMacro
     @testset "Basic functionality" begin
         @testset "Simple execution without parameters" begin
             result, timed_out = @generic_timeout(
-                empty_preprocess,
                 "println(\"Hello World\")",
-                empty_postprocess,
-                5.0
+                5.0,
+                empty_preprocess,
+                empty_postprocess
             )
             @test timed_out == false
             @test result === nothing  # The macro always returns nothing for result
@@ -56,33 +56,33 @@ using TimeMacro
 
         @testset "Execution with timeout" begin
             result, timed_out =
-                @generic_timeout(empty_preprocess, "sleep(10)", empty_postprocess, 1.0)
+                @generic_timeout("sleep(10)", 1.0, empty_preprocess, empty_postprocess)
             @test timed_out == true
             @test result === nothing
         end
 
         @testset "Quick computation completes" begin
             result, timed_out = @generic_timeout(
-                empty_preprocess,
                 "x = 1 + 1; println(x)",
-                empty_postprocess,
-                2.0
+                2.0,
+                empty_preprocess,
+                empty_postprocess
             )
             @test timed_out == false
         end
     end
 
-    @testset "Parameter substitution with #θϵθ#" begin
+    @testset "Parameter substitution with #=(^ϵ^)=#" begin
         @testset "Single parameter substitution" begin
             function single_param_preprocess()
                 return ["42"]
             end
 
             result, timed_out = @generic_timeout(
+                "x = #=(^ϵ^)=#; println(x * 2)",
+                2.0,
                 single_param_preprocess,
-                "x = #θϵθ#; println(x * 2)",
-                empty_postprocess,
-                2.0
+                empty_postprocess
             )
             @test timed_out == false
         end
@@ -93,10 +93,10 @@ using TimeMacro
             end
 
             result, timed_out = @generic_timeout(
+                "a = #=(^ϵ^)=#; b = #=(^ϵ^)=#; c = #=(^ϵ^)=#; println(a + b + c)",
+                2.0,
                 multi_param_preprocess,
-                "a = #θϵθ#; b = #θϵθ#; c = #θϵθ#; println(a + b + c)",
-                empty_postprocess,
-                2.0
+                empty_postprocess
             )
             @test timed_out == false
         end
@@ -107,10 +107,10 @@ using TimeMacro
             end
 
             result, timed_out = @generic_timeout(
+                "s1 = #=(^ϵ^)=#; s2 = #=(^ϵ^)=#; println(s1 * \" \" * s2)",
+                2.0,
                 string_param_preprocess,
-                "s1 = #θϵθ#; s2 = #θϵθ#; println(s1 * \" \" * s2)",
-                empty_postprocess,
-                2.0
+                empty_postprocess
             )
             @test timed_out == false
         end
@@ -121,10 +121,10 @@ using TimeMacro
             end
 
             result, timed_out = @generic_timeout(
+                "arr = #=(^ϵ^)=#; op = #=(^ϵ^)=#; val = #=(^ϵ^)=#; println(op(arr) + val)",
+                2.0,
                 complex_param_preprocess,
-                "arr = #θϵθ#; op = #θϵθ#; val = #θϵθ#; println(op(arr) + val)",
-                empty_postprocess,
-                2.0
+                empty_postprocess
             )
             @test timed_out == false
         end
@@ -135,7 +135,7 @@ using TimeMacro
             global postprocess_called = false
 
             result, timed_out =
-                @generic_timeout(empty_preprocess, "x = 1", verify_postprocess, 2.0)
+                @generic_timeout("x = 1", 2.0, empty_preprocess, verify_postprocess)
 
             @test timed_out == false
             @test postprocess_called == true
@@ -157,10 +157,10 @@ using TimeMacro
             end
 
             result, timed_out = @generic_timeout(
-                create_temp_preprocess,
                 "println(\"Working with temp files\")",
-                cleanup_files_postprocess,
-                2.0
+                2.0,
+                create_temp_preprocess,
+                cleanup_files_postprocess
             )
 
             @test timed_out == false
@@ -173,10 +173,10 @@ using TimeMacro
             end
 
             result, timed_out = @generic_timeout(
+                "val = #=(^ϵ^)=#; op = #=(^ϵ^)=#; println(op(val))",
+                2.0,
                 data_preprocess,
-                "val = #θϵθ#; op = #θϵθ#; println(op(val))",
-                empty_postprocess,
-                2.0
+                empty_postprocess
             )
 
             @test timed_out == false
@@ -186,10 +186,10 @@ using TimeMacro
     @testset "Error handling" begin
         @testset "Syntax error in time_expr" begin
             result, timed_out = @generic_timeout(
-                empty_preprocess,
                 "this is not valid julia code",
-                empty_postprocess,
-                2.0
+                2.0,
+                empty_preprocess,
+                empty_postprocess
             )
             # Should handle the error and report timeout
             @test timed_out == true
@@ -197,10 +197,10 @@ using TimeMacro
 
         @testset "Runtime error in time_expr" begin
             result, timed_out = @generic_timeout(
+                "x = loredipsum()",  # Division by zero
+                2.0,
                 empty_preprocess,
-                "x = 1/0",  # Division by zero
-                empty_postprocess,
-                2.0
+                empty_postprocess
             )
             @test timed_out == true  # Error is caught and reported as timeout
         end
@@ -211,10 +211,10 @@ using TimeMacro
             end
 
             result, timed_out = @generic_timeout(
-                failing_preprocess,
                 "println(\"test\")",
-                empty_postprocess,
-                2.0
+                2.0,
+                failing_preprocess,
+                empty_postprocess
             )
             @test timed_out == true
         end
@@ -225,10 +225,10 @@ using TimeMacro
             end
 
             result, timed_out = @generic_timeout(
-                empty_preprocess,
                 "println(\"test\")",
-                failing_postprocess,
-                2.0
+                2.0,
+                empty_preprocess,
+                failing_postprocess
             )
             @test timed_out == true
         end
@@ -237,23 +237,23 @@ using TimeMacro
     @testset "Timeout behavior" begin
         @testset "Very short timeout" begin
             result, timed_out = @generic_timeout(
-                empty_preprocess,
                 "sleep(0.1)",
-                empty_postprocess,
-                0.01  # 10ms timeout
+                0.01,  # 10ms timeout
+                empty_preprocess,
+                empty_postprocess
             )
             @test timed_out == true
         end
 
         @testset "Zero timeout" begin
             result, timed_out =
-                @generic_timeout(empty_preprocess, "x = 1", empty_postprocess, 0.0)
+                @generic_timeout("x = 1", 0.0, empty_preprocess, empty_postprocess)
             @test timed_out == true
         end
 
         @testset "Large timeout for quick operation" begin
             result, timed_out =
-                @generic_timeout(empty_preprocess, "x = 1 + 1", empty_postprocess, 100.0)
+                @generic_timeout("x = 1 + 1", 100.0, empty_preprocess, empty_postprocess)
             @test timed_out == false
         end
 
@@ -261,10 +261,10 @@ using TimeMacro
             # Verify that the process is actually terminated
             start_time = time()
             result, timed_out = @generic_timeout(
-                empty_preprocess,
                 "while true; sleep(0.1); end",  # Infinite loop
-                empty_postprocess,
-                1.0
+                1.0,
+                empty_preprocess,
+                empty_postprocess
             )
             elapsed = time() - start_time
 
@@ -284,7 +284,7 @@ using TimeMacro
             """
 
             result, timed_out =
-                @generic_timeout(empty_preprocess, julia_code, empty_postprocess, 3.0)
+                @generic_timeout(julia_code, 3.0, empty_preprocess, empty_postprocess)
             @test timed_out == false
         end
 
@@ -297,7 +297,7 @@ using TimeMacro
             """
 
             result, timed_out =
-                @generic_timeout(empty_preprocess, code, empty_postprocess, 5.0)
+                @generic_timeout(code, 5.0, empty_preprocess, empty_postprocess)
             @test timed_out == false
         end
 
@@ -307,15 +307,15 @@ using TimeMacro
             end
 
             complex_code = """
-            a = #θϵθ#
-            b = #θϵθ#
-            data = #θϵθ#
+            a = #=(^ϵ^)=#
+            b = #=(^ϵ^)=#
+            data = #=(^ϵ^)=#
             result = a + b + sum(data)
             println(result)
             """
 
             result, timed_out =
-                @generic_timeout(setup_preprocess, complex_code, empty_postprocess, 3.0)
+                @generic_timeout(complex_code, 3.0, setup_preprocess, empty_postprocess)
             @test timed_out == false
         end
 
@@ -325,15 +325,15 @@ using TimeMacro
             end
 
             code = """
-            d = #θϵθ#
-            keys_to_check = #θϵθ#
+            d = #=(^ϵ^)=#
+            keys_to_check = #=(^ϵ^)=#
             for k in keys_to_check
                 println(d[k])
             end
             """
 
             result, timed_out =
-                @generic_timeout(nested_params, code, empty_postprocess, 2.0)
+                @generic_timeout(code, 2.0, nested_params, empty_postprocess)
             @test timed_out == false
         end
     end
@@ -341,7 +341,7 @@ using TimeMacro
     @testset "Edge cases" begin
         @testset "Empty time_expr" begin
             result, timed_out =
-                @generic_timeout(empty_preprocess, "", empty_postprocess, 1.0)
+                @generic_timeout("", 1.0, empty_preprocess, empty_postprocess)
             # Empty code should complete successfully
             @test timed_out == false
         end
@@ -352,10 +352,10 @@ using TimeMacro
             end
 
             result, timed_out = @generic_timeout(
-                unused_params,
                 "println(\"No placeholders here\")",
-                empty_postprocess,
-                2.0
+                2.0,
+                unused_params,
+                empty_postprocess
             )
             @test timed_out == false
         end
@@ -366,10 +366,10 @@ using TimeMacro
             end
 
             result, timed_out = @generic_timeout(
+                "a = #=(^ϵ^)=#; b = #=(^ϵ^)=#",  # Two placeholders, only one parameter
+                2.0,
                 insufficient_params,
-                "a = #θϵθ#; b = #θϵθ#",  # Two placeholders, only one parameter
-                empty_postprocess,
-                2.0
+                empty_postprocess
             )
             # This should cause an error
             @test timed_out == true
@@ -381,10 +381,10 @@ using TimeMacro
             end
 
             result, timed_out = @generic_timeout(
+                "s1 = #=(^ϵ^)=#; s2 = #=(^ϵ^)=#; println(s1); println(s2)",
+                2.0,
                 special_chars_params,
-                "s1 = #θϵθ#; s2 = #θϵθ#; println(s1); println(s2)",
-                empty_postprocess,
-                2.0
+                empty_postprocess
             )
             @test timed_out == false
         end
@@ -406,7 +406,7 @@ using TimeMacro
             """
 
             result, timed_out =
-                @generic_timeout(empty_preprocess, cpu_code, empty_postprocess, 3.0)
+                @generic_timeout(cpu_code, 3.0, empty_preprocess, empty_postprocess)
             # Should complete within timeout
             @test timed_out == false
         end
@@ -419,7 +419,7 @@ using TimeMacro
             """
 
             result, timed_out =
-                @generic_timeout(empty_preprocess, mem_code, empty_postprocess, 5.0)
+                @generic_timeout(mem_code, 5.0, empty_preprocess, empty_postprocess)
             @test timed_out == false
         end
     end
